@@ -37,7 +37,10 @@ export function ToastContainer() {
           {t.action && (
             <button
               onClick={() => {
-                t.action.onClick();
+                const action = t.action;
+                if (action) {
+                  action.onClick();
+                }
                 remove(t.id);
               }}
               className="ml-auto text-[10px] uppercase tracking-wider text-handshake-blue font-medium hover:text-handshake-blue transition-colors"

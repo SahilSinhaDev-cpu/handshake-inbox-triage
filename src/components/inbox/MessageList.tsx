@@ -13,7 +13,6 @@ interface MessageListProps {
   activeFilter: string;
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  isMobile?: boolean;
 }
 
 export function MessageList({
@@ -25,7 +24,6 @@ export function MessageList({
   activeFilter,
   searchQuery,
   onSearchChange,
-  isMobile = false,
 }: MessageListProps) {
   const [sortOrder, setSortOrder] = useState<'priority' | 'newest'>('priority');
 

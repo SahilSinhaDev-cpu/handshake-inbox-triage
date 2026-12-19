@@ -1,6 +1,6 @@
 import { Paperclip, ChevronRight } from 'lucide-react';
 import type { Message } from '../../data/schema';
-import { CATEGORY_COLORS, PRIORITY_COLORS, PRIORITY_LABELS } from '../../data/messages';
+import { PRIORITY_COLORS, PRIORITY_LABELS } from '../../data/messages';
 
 interface MessageListItemProps {
   message: Message;

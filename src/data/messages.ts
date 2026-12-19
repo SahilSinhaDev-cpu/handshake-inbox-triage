@@ -1,4 +1,4 @@
-import type { Message, Recruiter, MessageCategory } from './schema';
+import type { Message, Recruiter, MessageCategory, MessagePriority } from './schema';
 
 // --------------------------------------------------------
 // 100% made-up data. Student, recruiters, university, and

@@ -133,7 +133,8 @@ export function InboxPage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const el = e.target instanceof HTMLElement ? e.target : null;
+      if (el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.isContentEditable) return;
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
         const visible = messages.filter((m) => m.status !== 'archived');
@@ -293,7 +294,6 @@ export function InboxPage() {
                       activeFilter={activeFilter}
                       searchQuery={searchQuery}
                       onSearchChange={setSearchQuery}
-                      isMobile={false}
                     />
                   )}
                 </div>
@@ -349,7 +349,6 @@ export function InboxPage() {
                       activeFilter={activeFilter}
                       searchQuery={searchQuery}
                       onSearchChange={setSearchQuery}
-                      isMobile={true}
                     />
                   )}
                 </>
