@@ -1,4 +1,5 @@
 # Handshake Inbox — Smart Recruiter Message Triage (Prototype)
+<img width="1684" height="988" alt="Screenshot 2026-12-19 at 21 36 39" src="https://github.com/user-attachments/assets/14d70043-9622-4413-a30e-6cebca3b05c5" />
 
 A student-side Handshake inbox prototype that helps students triage recruiter messages with filters, threaded replies, and production-grade edge states.
 
