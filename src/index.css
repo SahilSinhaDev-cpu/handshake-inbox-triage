@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-brand-lime: #B4E01A;
+    --color-brand-blue: #0066CC;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-handshake-body text-handshake-ink antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  /* Focus visible for keyboard accessibility */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-handshake-blue ring-offset-2 rounded-md;
+  }
+
+  a {
+    @apply text-handshake-blue hover:underline underline-offset-2;
+  }
+
+  /* Hide scrollbar for clean chrome while keeping function */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-medium text-sm transition-all duration-150 disabled:opacity-60 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn bg-handshake-lime text-handshake-navy px-4 py-2.5 shadow-sm hover:bg-handshake-limeDark active:scale-95;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-handshake-ink border border-transparent px-4 py-2.5 hover:bg-handshake-borderSoft hover:text-handshake-navy;
+  }
+  .btn-link {
+    @apply btn bg-transparent text-handshake-blue px-0 py-1.5 hover:underline underline-offset-2;
+  }
+  .btn-danger {
+    @apply btn bg-red-50 text-red-700 border border-red-100 px-4 py-2.5 hover:bg-red-100;
+  }
+
+  .input {
+    @apply block w-full rounded-lg border border-handshake-border bg-handshake-surface text-handshake-ink
+           px-3.5 py-2.5 text-sm placeholder-handshake-muted
+           focus:border-handshake-blue focus:ring-1 focus:ring-handshake-blue
+           disabled:bg-handshake-borderSoft disabled:text-handshake-mutedSoft disabled:cursor-not-allowed;
+  }
+
+  .card {
+    @apply rounded-xl border border-handshake-border bg-handshake-surface shadow-card;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-lg border border-handshake-border bg-handshake-surface px-3 py-1.5 text-sm font-medium text-handshake-ink transition-colors
+           hover:border-handshake-blue hover:bg-handshake-blueSoft cursor-pointer;
+  }
+  .chip-active {
+    @apply border-handshake-blue bg-handshake-blueSoft text-handshake-blue shadow-[0_0_0_1px_var(--tw-ring-color)];
+  }
+
+  .skeleton {
+    @apply animate-pulse-soft rounded-lg bg-handshake-borderSoft bg-[linear-gradient(90deg,#f0f2f5_25%,#e2e6ec_50%,#f0f2f5_75%)] bg-[length:200%_100%];
+  }
+}
