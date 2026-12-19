@@ -6,6 +6,7 @@ export interface Toast {
   type: 'success' | 'error' | 'info';
   message: string;
   duration?: number;
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastContextType {
@@ -20,9 +21,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback(
-    ({ type, message, duration = 4000 }: Omit<Toast, 'id'>) => {
+    ({ type, message, duration = 4000, action }: Omit<Toast, 'id'>) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const entry: Toast = { id, type, message, duration };
+      const entry: Toast = { id, type, message, duration, action };
       setToasts((prev) => [...prev, entry]);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));

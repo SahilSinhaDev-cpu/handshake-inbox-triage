@@ -53,19 +53,25 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+const QUICK_REPLIES = [
+  'Yes, I\'m available',
+  'Can we reschedule?',
+  'Thanks, not a fit right now',
+];
+
 interface ReplyComposerProps {
+  value: string;
+  onChange: (body: string) => void;
   onSend: (body: string) => void;
   sending: boolean;
 }
 
-export function ReplyComposer({ onSend, sending }: ReplyComposerProps) {
-  const [body, setBody] = useState('');
-
+export function ReplyComposer({ value, onChange, onSend, sending }: ReplyComposerProps) {
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!body.trim() || sending) return;
-    onSend(body.trim());
-    setBody('');
+    if (!value.trim() || sending) return;
+    onSend(value.trim());
+    onChange('');
   };
 
   return (
@@ -73,8 +79,8 @@ export function ReplyComposer({ onSend, sending }: ReplyComposerProps) {
       <div className="flex items-end gap-2">
         <div className="relative flex-1">
           <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
             placeholder="Write a reply…"
             rows={1}
             className="input h-10 w-full resize-none focus:ring-0 focus:border-transparent"
@@ -83,7 +89,7 @@ export function ReplyComposer({ onSend, sending }: ReplyComposerProps) {
         </div>
         <button
           type="submit"
-          disabled={!body.trim() || sending}
+          disabled={!value.trim() || sending}
           className="btn-primary disabled:opacity-50"
         >
           {sending ? 'Sending…' : <SendIcon className="w-4 h-4" />}
@@ -123,6 +129,8 @@ export function ConversationPane({
   onSendReply,
   sending,
 }: ConversationPaneProps) {
+  const [draft, setDraft] = useState('');
+
   if (!message) {
     return (
       <div className="flex h-full flex-col items-center justify-center py-20 text-center">
@@ -137,6 +145,10 @@ export function ConversationPane({
     );
   }
 
+  const daysWaiting = message.read
+    ? null
+    : Math.floor((new Date().getTime() - new Date(message.sentAt).getTime()) / 86400000);
+
   return (
     <div className="flex flex-col h-full border-l border-handshake-border bg-handshake-surface">
       <div className="flex items-center justify-between border-b border-handshake-border px-5 py-4 bg-handshake-surface">
@@ -144,13 +156,18 @@ export function ConversationPane({
           <div className="flex h-10 w-10 items-center justify-center rounded-full overflow-hidden border border-handshake-border">
             <img src={message.sender.avatarUrl} alt="" className="w-full h-full object-cover" />
           </div>
-          <div>
-            <p className="font-semibold text-handshake-ink text-sm leading-tight">
+          <div className="min-w-0">
+            <p className="font-semibold text-handshake-ink text-sm leading-tight truncate">
               {message.sender.name}
             </p>
-            <p className="text-xs text-handshake-muted">
+            <p className="text-xs text-handshake-muted truncate">
               {message.sender.role} • {message.sender.company}
             </p>
+            {daysWaiting !== null && daysWaiting > 0 && (
+              <p className="mt-0.5 text-[10px] font-semibold text-handshake-blue whitespace-nowrap">
+                Waiting {daysWaiting} day{daysWaiting !== 1 ? 's' : ''}
+              </p>
+            )}
           </div>
         </div>
         <button
@@ -166,7 +183,33 @@ export function ConversationPane({
         <MessageBubble message={message} />
       </div>
 
-      <ReplyComposer onSend={onSendReply} sending={sending} />
+      <div className="border-t border-handshake-border bg-handshake-surface p-4">
+        <p className="mb-2 text-[10px] uppercase tracking-wider text-handshake-muted font-semibold">
+          Quick reply
+        </p>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {QUICK_REPLIES.map((reply) => (
+            <button
+              key={reply}
+              onClick={() => setDraft(reply)}
+              disabled={sending}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                sending
+                  ? 'border-transparent text-handshake-mutedSoft opacity-50'
+                  : 'border-handshake-border text-handshake-ink hover:bg-handshake-borderSoft hover:text-handshake-blue'
+              }`}
+            >
+              {reply}
+            </button>
+          ))}
+        </div>
+        <ReplyComposer
+          value={draft}
+          onChange={setDraft}
+          onSend={onSendReply}
+          sending={sending}
+        />
+      </div>
     </div>
   );
 }

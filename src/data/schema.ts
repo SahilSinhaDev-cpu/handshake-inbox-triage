@@ -1,5 +1,5 @@
 export type MessageCategory = 'interview' | 'application' | 'general' | 'networking';
-export type MessagePriority = 'high' | 'normal';
+export type MessagePriority = 'interview' | 'needs_reply' | 'mass' | 'fyi';
 export type MessageStatus = 'unread' | 'read' | 'archived';
 export type DemoMode = 'default' | 'loading' | 'empty' | 'error';
 

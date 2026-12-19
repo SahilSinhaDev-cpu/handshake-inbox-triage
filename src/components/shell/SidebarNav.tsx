@@ -30,7 +30,7 @@ export function SidebarNav({ isMobileDrawer = false, onClose, className = '' }: 
       className={`${
         isMobileDrawer
           ? 'fixed inset-y-0 left-0 z-50 w-64 flex-col border-r border-handshake-border bg-handshake-surface shadow-card transform transition-transform duration-300 translate-x-0'
-          : 'hidden lg:flex flex-col w-60 border-r border-handshake-border bg-handshake-surface shadow-sidebar'
+          : 'fixed inset-y-0 left-0 z-50 w-64 flex-col border-r border-handshake-border bg-handshake-surface shadow-card transform transition-transform duration-300 translate-x-full lg:translate-x-0 lg:static lg:z-auto lg:w-60 lg:border-r lg:bg-handshake-surface lg:shadow-sidebar'
       } ${className}`}
       aria-label="Main navigation"
     >

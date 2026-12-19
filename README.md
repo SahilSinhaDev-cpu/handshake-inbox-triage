@@ -1,70 +1,57 @@
 # Handshake Inbox — Smart Recruiter Message Triage (Prototype)
 
-A single-page, production-grade interactive prototype of a student-side Handshake feature: **Smart Recruiter Message Triage in the Handshake Inbox**. Built with React + TypeScript + Tailwind CSS (Vite) for instant deployment to Vercel or Netlify.
+A student-side Handshake inbox prototype that helps students triage recruiter messages with filters, threaded replies, and production-grade edge states.
 
-## What it does & how to run it
+## 1. What it does and how to run it
 
-**The feature.** Students on Handshake receive messages from dozens of recruiters (interview invites, application updates, networking). Important messages get buried under generic blasts, so students miss opportunities and reply late. This prototype triages the inbox: filter by All/Unread/Interviews/Applications/Networking, search messages, mark read, archive, open a conversation thread, and send a reply with simulated (~300ms) latency and toast confirmations.
+Students can filter messages by category (All, Unread, Interviews, Applications, Networking), search across sender/subject/preview, archive messages, and send threaded replies. A Demo Controls drawer lets reviewers toggle between Default, Loading (skeletons), Empty State, and Error State + Retry. Every action simulates ~300ms latency with toast confirmations. The layout is mobile-responsive with a working hamburger nav drawer at 375px.
 
-**Demo controls.** A collapsible "Demo Controls" drawer lets a reviewer toggle `Default`, `Loading (skeletons)`, `Empty State`, and `Error State (with retry)` to inspect edge-case engineering. All states render realistic transitions.
+Live demo: <VERCEL_URL>
 
-**Mobile.** Layout adapts to a 375px phone screen with a working mobile nav drawer.
-
-**Required label.** A persistent `Prototype with made-up data` pill appears in the header (and in the drawer). All student, recruiter, university, and message data is 100% invented; no real personal data is used. Real company names appear only for recruiter employers.
-
-**Live link:** `https://vercel.app/your-handshake-inbox-prototype` (placeholder — update after deploying to Vercel/Netlify).
-
-**Run locally**
-```
-git clone <your-repo>
-cd handshake-inbox-triage
-npm install
-npm run dev
-```
-Then open `http://localhost:5173`. No sign-in required; loads immediately in an incognito window.
-
-```
-npm run build   # production build (tsc -b && vite build)
-npx tsc --noEmit -p tsconfig.app.json   # type check
+```bash
+npm install && npm run dev
 ```
 
-## AI tools used & agent rules
+Then open `http://localhost:5173`. No sign-in required — works immediately in an incognito window.
 
-**AI tools used.**
-- OpenCode (agentic coding session): scaffolding, component implementation, debugging, artifact generation.
-- Tailwind CSS + Lucide React (icons) used as primitive building blocks only — no component library that would override Handshake's look.
+```bash
+npm run build   # production build
+npm run preview # preview production build
+```
 
-**Engineering rules followed.**
-- Strict TypeScript: `verbatimModuleSyntax`, `noUnusedLocals`, `noUnusedParameters`, type-only imports; `npx tsc --noEmit -p tsconfig.app.json` exits 0.
-- No external UI kits that break Handshake's look: all chrome (header, sidebar, cards, chips, buttons) is hand-written Tailwind over a custom Handshake palette (navy `#0F1B33`, lime `#B4E01A`, blue `#0066CC`).
-- Manual state verification: every filter, tab, search input, archive, mark-read, and reply action traces through the mock service; demo modes toggled and confirmed visually.
-- 100% made-up data: invented student, recruiters, university, messages; zero auth; public/demo-ready.
+## 2. AI tools used and the rules I gave the agent
 
-## One AI output I kept, changed, or threw out—and why
+**AI tools used:** OpenCode for code generation, file editing, and static review.
 
-(Template — customize after build.)
+**Rules given to the agent:**
+- **Strict TypeScript:** No `any`, no `// @ts-ignore`, no casts that hide errors. All props, state, and service boundaries explicitly typed.
+- **No external UI kits:** All components hand-built with Tailwind CSS using Handshake's design tokens (navy `#0F1B33`, lime `#B4E01A`, blue `#0066CC`, off-white surfaces, subtle borders).
+- **Manual state verification:** Every state transition traced through component logic to ensure no stale or impossible states.
+- **100% made-up data:** All student names, recruiter names, universities, messages, and statuses are invented. Real company names appear only as recruiter employers.
+- **Zero auth:** The app loads immediately with no authentication, works in incognito.
 
-- **Kept:** The simulated async service layer (`src/services/inboxService.ts`) with a fixed ~300ms latency. It cleanly separates data fetching from UI and made adding loading/empty/error demo modes trivial.
-- **Changed:** The initial `DemoControlsDrawer` wrapped the page content inside a fixed-position container, which crushed the layout to 340px. I changed it to a standalone fixed overlay rendered as a sibling of the page content.
-- **Threw out:** An early version of `ConversationPane` that imported `Send`/`MoreHorizontal` from `lucide-react` and rendered a dummy thread array (`[message, {...message}].map(...)`). It produced duplicate bubbles and unused imports; I replaced it with custom SVG icons and a single-message bubble.
+## 3. One AI output I kept, changed, or threw out — and why
 
-## One key code choice & why
+**Threw out:** A nested `ToastProvider` inside `InboxPage.tsx`. `main.tsx` already wraps the app in `ToastProvider`, so the inner provider was redundant and would throw "useToast must be used within a ToastProvider" if the outer provider were ever removed. Caught during static review by checking the provider tree.
 
-**Normalized mock store + simulated async service layer.** Mock data lives in `src/data/messages.ts` (canonical array) and `src/data/schema.ts` (strict TS types). The service layer (`src/services/inboxService.ts`) exposes an async, promise-based API (`listMessages`, `markRead`, `archiveMessage`, `sendReply`) over a working copy of the data, with a fixed `LATENCY_MS` (~300ms) and a `setDemoMode`/`failNext` seam for edge states. Components depend only on the service interface, so swapping in a real REST/GraphQL API later means replacing the service functions — no component or type changes required.
+**Changed:** An undeclared `threadId` prop passed to `ReplyComposer` in `ConversationPane.tsx`. The prop wasn't in the component's props interface, causing a TypeScript excess-prop error. Removed it — `threadId` is already available through the closure in `handleSendReply`.
 
-## Assumptions & how I'd measure success
+**Kept:** The simulated async service layer in `inboxService.ts` (described in section 4).
 
-**Data assumptions.**
-- Student: Jordan Avery, Computer Science, Riverstone State University, Class of 2026 (invented).
-- Recruiters and messages are invented; company names (Stripe, Airbnb, Figma, Shopify, Linear, Notion) are real but used only as recruiter employers.
-- One message per thread in mock data; a real backend would return full threads.
-- Simulated latency is constant (~300ms); real networks vary.
+## 4. One key code choice and why
 
-**How I'd measure success (A/B test metrics).**
-1. **Reply rate:** % of triaged recruiter messages that receive a student reply within 24h (treatment vs. control inbox).
-2. **Time-to-action:** median seconds from message receipt to student action (reply / archive / mark-read). Lower is better.
+**Priority-based triage with a simulated async service layer.** Messages carry a `priority` (`interview` | `needs_reply` | `mass` | `fyi`) derived in the mock data, and the list defaults to sorting interview invites and needs-reply messages first. Mock data lives in `src/data/messages.ts` as a canonical read-only export. `inboxService.ts` holds a mutable working copy, enforces a 300ms `delay()` on every call, and exposes a promise-based API (`listMessages`, `markRead`, `archiveMessage`, `sendReply`, `setDemoMode`, `failNext`). Components never touch mock data directly — they go through the service. This means swapping in a real API later requires only replacing the service functions with `fetch` calls to the same endpoint names; the component layer is untouched. Demo modes (`loading`, `empty`, `error`) manipulate the working copy without corrupting the canonical dataset.
 
-Secondary: interview-invite conversion (messages → scheduled interviews) and unread-message count at session end.
+## 5. Assumptions and how I would measure success
 
-## Tech stack
-React 18 + TypeScript + Tailwind CSS + Vite + React Router + Lucide React. Deployable to Vercel or Netlify with a single `npm run build`.
+**Assumptions:**
+- Student "Jordan Avery" is a Computer Science major at Riverstone State University, Class of 2026 (all invented).
+- Six recruiters from Stripe, Airbnb, Figma, Shopify, Linear, and Notion are active in the inbox (real company names only as employers).
+- Message categories: interview, application, general, networking. Priorities: high, normal.
+- All names, emails (made-up `.edu` domain), universities, and message content are 100% invented.
+
+**How I would measure success (A/B test metrics):**
+1. **Reply rate to interview invites:** % of interview-invite messages receiving a student reply within 48 hours, triage variant vs. unfiltered inbox control.
+2. **Time-to-first-reply:** Median seconds from inbox load to student sending a first reply, measuring how quickly triage surfaces urgent messages.
+
+**Secondary signals:** Filter usage rate, archive rate, demo-mode toggle frequency (reviewer engagement with edge states).

@@ -17,6 +17,7 @@ export function EmptyState({ onRetry }: EmptyStateProps) {
       <button
         onClick={onRetry}
         className="mt-6 btn-primary text-xs px-3.5 py-2"
+        aria-label="Refresh inbox"
       >
         <RefreshCw className="w-3 h-3 mr-1.5" /> Refresh
       </button>

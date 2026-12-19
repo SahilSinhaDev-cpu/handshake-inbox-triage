@@ -1,28 +1,14 @@
-import { Menu, Search, Bell, Settings, LogOut, ShieldCheck } from 'lucide-react';
+import { Search, Bell, Settings, LogOut, ShieldCheck } from 'lucide-react';
 import { useToast } from '../toast';
 
-interface HeaderProps {
-  onMenuToggle?: () => void;
-}
-
-export function Header({ onMenuToggle }: HeaderProps) {
+export function Header() {
   const { toast } = useToast();
 
   return (
     <header className="sticky top-0 z-20 border-b border-handshake-border bg-handshake-surface/95 backdrop-blur supports-[backdrop-filter]:bg-handshake-surface/80">
       <div className="flex items-center justify-between px-6 h-14">
-        {/* Left: mobile menu + logo */}
+        {/* Left: logo */}
         <div className="flex items-center gap-3">
-          {onMenuToggle && (
-            <button
-              onClick={onMenuToggle}
-              className="md:hidden flex items-center justify-center w-8 h-8 rounded-lg text-handshake-ink hover:bg-handshake-borderSoft transition-colors"
-              aria-label="Open navigation menu"
-              aria-expanded={false}
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-          )}
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-handshake-lime text-handshake-navy font-bold text-xs tracking-tight shadow-sm">
             H
           </div>

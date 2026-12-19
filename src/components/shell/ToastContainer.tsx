@@ -34,6 +34,18 @@ export function ToastContainer() {
         >
           <div className="flex-shrink-0">{ICONS[t.type]}</div>
           <p className="text-sm font-medium">{t.message}</p>
+          {t.action && (
+            <button
+              onClick={() => {
+                t.action.onClick();
+                remove(t.id);
+              }}
+              className="ml-auto text-[10px] uppercase tracking-wider text-handshake-blue font-medium hover:text-handshake-blue transition-colors"
+              aria-label={t.action.label}
+            >
+              {t.action.label}
+            </button>
+          )}
           <button
             onClick={() => remove(t.id)}
             className="ml-auto opacity-50 hover:opacity-100"

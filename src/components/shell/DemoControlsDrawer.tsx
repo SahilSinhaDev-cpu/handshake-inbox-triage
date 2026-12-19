@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { DemoMode } from '../../services/inboxService';
 
@@ -9,11 +9,11 @@ type DemoControlsDrawerProps = {
   errorMessage: string | null;
 };
 
-const MODES: { value: DemoMode; label: string; hint: string }[] = [
-  { value: 'default', label: 'Default', hint: 'Realistic inbox with made-up data' },
-  { value: 'loading', label: 'Loading (skeletons)', hint: 'Simulated async fetch' },
-  { value: 'empty', label: 'Empty State', hint: 'No messages match filters' },
-  { value: 'error', label: 'Error State + Retry', hint: 'Failed load with retry' },
+const MODES: { value: DemoMode; label: string }[] = [
+  { value: 'default', label: 'Default' },
+  { value: 'loading', label: 'Loading' },
+  { value: 'empty', label: 'Empty' },
+  { value: 'error', label: 'Error' },
 ];
 
 export function DemoControlsDrawer({
@@ -24,32 +24,42 @@ export function DemoControlsDrawer({
 }: DemoControlsDrawerProps) {
   const [open, setOpen] = useState(false);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && open) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   const handleRetry = useCallback(() => {
     setMode('default');
     retry();
   }, [setMode, retry]);
 
   return (
-    <div className="fixed top-24 left-4 z-50 w-[340px] rounded-xl border border-handshake-border bg-handshake-surface shadow-card transition-all duration-200">
+    <div className="fixed z-50 right-3 bottom-3 max-w-[calc(100vw-1.5rem)] sm:right-4 sm:bottom-4 flex flex-col-reverse items-end gap-1">
       <button
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center gap-2 rounded-t-xl px-4 py-3 bg-handshake-surface text-handshake-navy font-semibold border-b border-handshake-border hover:bg-handshake-borderSoft"
+        className="flex w-fit items-center gap-2 rounded-full border border-handshake-border bg-handshake-surface text-handshake-navy shadow-card text-sm font-medium px-3 py-2 h-10 whitespace-nowrap hover:bg-handshake-borderSoft transition-colors"
         aria-expanded={open}
-        aria-label="Toggle demo controls"
+        aria-label="Demo controls"
       >
-        <span>Demo Controls</span>
-        {open ? <ChevronUp className="w-4 h-4 ml-auto" /> : <ChevronDown className="w-4 h-4 ml-auto" />}
-        <span className="ml-auto text-[10px] uppercase tracking-wider text-handshake-muted font-medium">
-          Prototype with made-up data
-        </span>
+        Demo Controls
+        {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
       </button>
 
       {open && (
-        <div className="p-4 space-y-3">
-          <p className="text-[11px] uppercase tracking-wider text-handshake-muted font-semibold mb-1">
+        <div className="w-72 sm:w-80 rounded-xl border border-handshake-border bg-white shadow-lg p-3 flex flex-col gap-3">
+          <p className="text-xs text-handshake-mutedSoft whitespace-nowrap">
+            Prototype with made-up data
+          </p>
+          <p className="text-[10px] uppercase tracking-wider text-handshake-muted font-semibold">
             Simulate state
           </p>
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-2 gap-2">
             {MODES.map((m) => (
               <button
                 key={m.value}
@@ -57,19 +67,14 @@ export function DemoControlsDrawer({
                   setMode(m.value);
                   setOpen(false);
                 }}
-                className={`flex items-center justify-between w-full rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                className={`flex flex-col items-center gap-1 rounded-lg border px-3 py-2 text-sm transition-colors ${
                   mode === m.value
-                    ? 'bg-handshake-blueSoft border-handshake-blue text-handshake-blue font-medium shadow-sm'
-                    : 'border-transparent text-handshake-ink hover:bg-handshake-borderSoft hover:border-handshake-border'
+                    ? 'bg-handshake-blueSoft border-handshake-blue text-handshake-blue font-medium'
+                    : 'border-transparent text-handshake-ink font-medium hover:bg-handshake-borderSoft hover:border-handshake-border'
                 }`}
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{m.label}</span>
-                  <span className="text-[10px] text-handshake-mutedSoft">{m.hint}</span>
-                </div>
-                {mode === m.value && (
-                  <span className="w-2 h-2 rounded-full bg-handshake-blue" />
-                )}
+                <span>{m.label}</span>
+                {mode === m.value && <span className="w-2 h-2 rounded-full bg-handshake-blue" />}
               </button>
             ))}
           </div>
@@ -97,8 +102,8 @@ export function DemoControlsDrawer({
             </div>
           )}
 
-          <div className="pt-3 border-t border-handshake-border">
-            <p className="text-[10px] uppercase tracking-wider text-handshake-muted font-semibold">
+          <div className="pt-2 border-t border-handshake-border">
+            <p className="text-[10px] uppercase tracking-wider text-handshake-muted font-semibold whitespace-nowrap">
               All data is invented
             </p>
             <p className="text-xs text-handshake-mutedSoft leading-relaxed">

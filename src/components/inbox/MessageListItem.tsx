@@ -1,12 +1,14 @@
 import { Paperclip, ChevronRight } from 'lucide-react';
 import type { Message } from '../../data/schema';
-import { CATEGORY_COLORS } from '../../data/messages';
+import { CATEGORY_COLORS, PRIORITY_COLORS, PRIORITY_LABELS } from '../../data/messages';
 
 interface MessageListItemProps {
   message: Message;
   isSelected: boolean;
   onSelect: (message: Message) => void;
   onArchive: (id: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 export function MessageListItem({
@@ -14,6 +16,8 @@ export function MessageListItem({
   isSelected,
   onSelect,
   onArchive,
+  onFocus,
+  onBlur,
 }: MessageListItemProps) {
   const handleClick = (e: React.MouseEvent) => {
     const target = e.target as Element | null;
@@ -35,19 +39,38 @@ export function MessageListItem({
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
 
+  const baseClasses = `group relative flex items-center gap-3 rounded-lg border p-3 transition-colors cursor-pointer
+    ${isSelected
+      ? 'bg-handshake-blueSoft border-handshake-blue shadow-sm'
+      : 'border-transparent hover:bg-handshake-borderSoft hover:border-handshake-border/50'}`;
+
+  const focusClasses = isSelected
+    ? 'ring-2 ring-handshake-blue ring-offset-1'
+    : 'focus-visible:ring-2 focus-visible:ring-handshake-blue focus-visible:ring-offset-1';
+
   return (
     <div
       data-testid="message-item"
-      className={`group relative flex items-center gap-3 rounded-lg border border-transparent p-3 transition-colors cursor-pointer
-        hover:bg-handshake-borderSoft hover:border-handshake-border/50
-        ${isSelected ? 'bg-handshake-blueSoft border-handshake-blue shadow-sm' : ''}`}
+      className={`${baseClasses} ${focusClasses}`}
       onClick={handleClick}
+      onFocus={onFocus}
+      onBlur={onBlur}
       role="button"
       tabIndex={0}
+      aria-label={message.read ? undefined : `Unread message from ${message.sender.name}`}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') onSelect(message);
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          onSelect(message);
+        } else if (e.key === 'e') {
+          e.preventDefault();
+          onArchive(message.id);
+        }
       }}
     >
+      {message.read ? null : (
+        <div className="flex-shrink-0 w-1.5 h-full rounded-l-xl bg-handshake-lime opacity-70" />
+      )}
       <div className="flex h-9 w-9 items-center justify-center rounded-full overflow-hidden flex-shrink-0 border border-handshake-border">
         <img
           src={message.sender.avatarUrl}
@@ -56,11 +79,11 @@ export function MessageListItem({
         />
       </div>
       {!message.read && (
-        <div className="absolute left-2 top-2 h-2 w-2 rounded-full bg-handshake-lime border-2 border-handshake-surface" />
+        <div className="absolute left-2 top-2 h-2.5 w-2.5 rounded-full bg-handshake-lime border-2 border-handshake-surface" />
       )}
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate font-semibold text-handshake-ink text-sm leading-tight">
+          <p className={`truncate ${message.read ? '' : 'font-bold'} text-handshake-ink text-sm leading-tight`}>
             {message.sender.name}
           </p>
           <p className="text-[10px] text-handshake-mutedSoft whitespace-nowrap">
@@ -69,15 +92,16 @@ export function MessageListItem({
         </div>
         <div className="flex items-center gap-2 mt-0.5">
           <span
-            className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${CATEGORY_COLORS[message.category]}`}
+            className={`px-1.5 py-0.5 rounded text-[9px] font-semibold border ${PRIORITY_COLORS[message.priority]}`}
+            title={message.priority === 'mass' ? 'Sent to many students' : PRIORITY_LABELS[message.priority]}
           >
-            {message.sender.company}
+            {message.priority === 'mass' ? 'Mass' : PRIORITY_LABELS[message.priority]}
           </span>
           {message.hasAttachment && (
             <Paperclip className="w-3 h-3 text-handshake-mutedSoft" />
           )}
         </div>
-        <p className="mt-1 line-clamp-1 text-[12px] text-handshake-muted leading-snug">
+        <p className={`mt-1 line-clamp-1 text-[12px] ${message.read ? 'text-handshake-muted' : 'text-handshake-ink font-medium'} leading-snug`}>
           {message.preview}
         </p>
       </div>
@@ -88,7 +112,7 @@ export function MessageListItem({
           e.stopPropagation();
           onArchive(message.id);
         }}
-        className="opacity-0 group-hover:opacity-100 flex items-center justify-center h-8 w-8 rounded-lg text-handshake-mutedSoft hover:bg-red-50 hover:text-red-600 transition-colors"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 flex items-center justify-center h-8 w-8 rounded-lg text-handshake-mutedSoft hover:bg-red-50 hover:text-red-600 transition-colors"
       >
         <ChevronRight className="w-3.5 h-3.5" />
       </button>

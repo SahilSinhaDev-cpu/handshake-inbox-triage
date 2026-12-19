@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { Message } from '../../data/schema';
 import { inboxService } from '../../services/inboxService';
 import type { DemoMode } from '../../services/inboxService';
+import { PRIORITY_RANK } from '../../data/messages';
 import { MessageList } from './MessageList';
 import { ConversationPane } from './ConversationPane';
 import { EmptyState } from './EmptyState';
@@ -64,10 +65,64 @@ export function InboxPage() {
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [activeFilter, setActiveFilter] = useState('all');
+  const [activeFilter, setActiveFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
 
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
+
+  const handleRetry = useCallback(() => {
+    setError(null);
+    setDemoMode('default');
+  }, []);
+
+  const handleSelect = useCallback((msg: Message) => {
+    setSelectedId(msg.id);
+    setFocusedIndex(null);
+    void inboxService.markRead(msg.id).catch(() => {});
+  }, []);
+
+  const handleArchive = useCallback(async (id: string) => {
+    const msg = messages.find((m) => m.id === id);
+    if (!msg) return;
+    const originalStatus = msg.status;
+    try {
+      await inboxService.archiveMessage(id);
+      toast({
+        type: 'success',
+        message: 'Archived',
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === id ? { ...m, status: originalStatus } : m))
+            );
+            if (selectedId === id) setSelectedId(id);
+          },
+        },
+      });
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, status: 'archived' } : m))
+      );
+      if (selectedId === id) setSelectedId(null);
+    } catch {
+      setError('Failed to archive message.');
+    }
+  }, [selectedId, toast, messages]);
+
+  const handleSendReply = useCallback(async (body: string) => {
+    const msg = messages.find((m) => m.id === selectedId);
+    if (!msg) return;
+    setSending(true);
+    try {
+      await inboxService.sendReply(msg.threadId, body);
+      toast({ type: 'success', message: 'Reply sent' });
+    } catch {
+      toast({ type: 'error', message: 'Failed to send reply.' });
+    } finally {
+      setSending(false);
+    }
+  }, [messages, selectedId, toast]);
 
   useEffect(() => {
     setIsMobile(window.innerWidth < 768);
@@ -76,12 +131,56 @@ export function InboxPage() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const handleRetry = useCallback(() => {
-    setError(null);
-    setDemoMode('default');
-  }, []);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const visible = messages.filter((m) => m.status !== 'archived');
+        if (visible.length === 0) return;
+        let next = focusedIndex ?? 0;
+        if (e.key === 'ArrowUp') next = Math.max(0, next - 1);
+        else next = Math.min(visible.length - 1, next + 1);
+        setFocusedIndex(next);
+        setSelectedId(visible[next]?.id ?? null);
+      } else if (e.key === 'Enter') {
+        if (selectedId) {
+          e.preventDefault();
+          void inboxService.markRead(selectedId).catch(() => {});
+        }
+      } else if (e.key === 'e') {
+        if (selectedId) {
+          e.preventDefault();
+          handleArchive(selectedId);
+        }
+      } else if (e.key === 'r') {
+        if (selectedId && !isMobile) {
+          e.preventDefault();
+          const composer = document.querySelector('textarea[aria-label="Reply composer"]') as HTMLTextAreaElement | null;
+          composer?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [messages, selectedId, focusedIndex, isMobile, handleArchive]);
 
-  // Fetch / reset data whenever demo mode changes.
+  // Auto-select highest-priority unread message on desktop first load.
+  useEffect(() => {
+    if (isMobile === false && !selectedId && messages.length > 0 && focusedIndex === null) {
+      const unread = messages.filter((m) => !m.read && m.status !== 'archived');
+      if (unread.length > 0) {
+        const sorted = [...unread].sort(
+          (a, b) =>
+            PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] ||
+            new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime()
+        );
+        setSelectedId(sorted[0].id);
+        setFocusedIndex(0);
+      }
+    }
+  }, [isMobile, messages, selectedId, focusedIndex]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -113,44 +212,15 @@ export function InboxPage() {
     };
   }, [demoMode]);
 
-  const handleSelect = useCallback((msg: Message) => {
-    setSelectedId(msg.id);
-    void inboxService.markRead(msg.id).catch(() => {});
-  }, []);
-
-  const handleArchive = useCallback(async (id: string) => {
-    try {
-      await inboxService.archiveMessage(id);
-      setMessages((prev) =>
-        prev.map((m) => (m.id === id ? { ...m, status: 'archived' } : m))
-      );
-      if (selectedId === id) setSelectedId(null);
-    } catch {
-      setError('Failed to archive message.');
-    }
-  }, [selectedId]);
-
-  const handleSendReply = useCallback(async (body: string) => {
-    const msg = messages.find((m) => m.id === selectedId);
-    if (!msg) return;
-    setSending(true);
-    try {
-      await inboxService.sendReply(msg.threadId, body);
-      toast({ type: 'success', message: 'Reply sent' });
-    } catch {
-      toast({ type: 'error', message: 'Failed to send reply.' });
-    } finally {
-      setSending(false);
-    }
-  }, [messages, selectedId, toast]);
-
-  const unreadCount = messages.filter((m) => !m.read).length;
+  const unreadCount = messages.filter((m) => !m.read && m.status !== 'archived').length;
 
   const showLoading = demoMode === 'loading' || loading;
   const showEmpty =
     demoMode === 'empty' ||
     (!error && messages.length === 0 && demoMode === 'default');
   const showError = demoMode === 'error' || (error && demoMode === 'default');
+
+  const visibleMessages = messages.filter((m) => m.status !== 'archived');
 
   const mobileConversation =
     isMobile && selectedId ? (
@@ -185,7 +255,7 @@ export function InboxPage() {
         retry={handleRetry}
         errorMessage={error}
       />
-      <div className="flex flex-col h-full">
+      <div className="flex flex-col h-full min-h-[calc(100vh-56px)]">
         <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-handshake-border bg-handshake-surface px-6 py-4">
           <div>
             <h1 className="font-bold text-handshake-ink text-sm tracking-tight">Inbox</h1>
@@ -202,11 +272,11 @@ export function InboxPage() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-hidden">
-          <div className="flex flex-col h-full">
-            {!isMobile ? (
-              <>
-                <div className="flex-1 min-h-0 overflow-hidden flex">
+        <div className="flex-1 min-h-[calc(100vh-56px)]">
+          {!isMobile ? (
+            <>
+              <div className="grid lg:grid-cols-[minmax(360px,420px)_1fr] h-full">
+                <div className="min-h-0 overflow-y-auto border-r border-handshake-border bg-handshake-surface">
                   {showLoading ? (
                     <SkeletonList />
                   ) : showError ? (
@@ -223,48 +293,90 @@ export function InboxPage() {
                       activeFilter={activeFilter}
                       searchQuery={searchQuery}
                       onSearchChange={setSearchQuery}
+                      isMobile={false}
                     />
                   )}
                 </div>
-                <div className="border-l border-handshake-border flex-1 min-h-0 flex flex-col">
-                  <ConversationPane
-                    message={messages.find((m) => m.id === selectedId) ?? null}
-                    onArchive={handleArchive}
-                    onSendReply={handleSendReply}
-                    sending={sending}
-                  />
+                <div className="min-h-0 overflow-y-auto flex flex-col">
+                  {selectedId ? (
+                    <ConversationPane
+                      message={messages.find((m) => m.id === selectedId) ?? null}
+                      onArchive={handleArchive}
+                      onSendReply={handleSendReply}
+                      sending={sending}
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center py-20 text-center">
+                      <MoreIcon className="w-7 h-7" />
+                      <h3 className="font-semibold text-handshake-ink text-sm">Select a conversation</h3>
+                      <p className="mt-1 text-xs text-handshake-muted">
+                        Choose a message from your inbox to view the thread.
+                      </p>
+                    </div>
+                  )}
                 </div>
-              </>
-            ) : (
-              <>
-                {mobileConversation ?? (
-                  <>
-                    {showLoading ? (
-                      <SkeletonList />
-                    ) : showError ? (
-                      <ErrorInline onRetry={handleRetry} />
-                    ) : showEmpty ? (
-                      <EmptyState onRetry={handleRetry} />
-                    ) : (
-                      <MessageList
-                        messages={messages}
-                        selectedId={null}
-                        onSelect={handleSelect}
-                        onArchive={handleArchive}
-                        onFilterChange={setActiveFilter}
-                        activeFilter={activeFilter}
-                        searchQuery={searchQuery}
-                        onSearchChange={setSearchQuery}
-                      />
-                    )}
-                  </>
+                {!isMobile && selectedId === null && visibleMessages.length > 0 && (
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 rounded-full border border-handshake-border bg-handshake-surface/90 backdrop-blur px-3 py-1.5 text-[10px] text-handshake-muted">
+                    <span className="text-handshake-ink font-medium">↑↓</span>
+                    <span>navigate · </span>
+                    <span className="text-handshake-ink font-medium">Enter</span>
+                    <span> open · </span>
+                    <span className="text-handshake-ink font-medium">e</span>
+                    <span> archive · </span>
+                    <span className="text-handshake-ink font-medium">r</span>
+                    <span> reply</span>
+                  </div>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {mobileConversation ?? (
+                <>
+                  {showLoading ? (
+                    <SkeletonList />
+                  ) : showError ? (
+                    <ErrorInline onRetry={handleRetry} />
+                  ) : showEmpty ? (
+                    <EmptyState onRetry={handleRetry} />
+                  ) : (
+                    <MessageList
+                      messages={messages}
+                      selectedId={null}
+                      onSelect={handleSelect}
+                      onArchive={handleArchive}
+                      onFilterChange={setActiveFilter}
+                      activeFilter={activeFilter}
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      isMobile={true}
+                    />
+                  )}
+                </>
+              )}
+            </>
+          )}
         </div>
       </div>
     </>
+  );
+}
+
+function MoreIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+    </svg>
   );
 }
 
